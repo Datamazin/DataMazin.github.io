@@ -4,75 +4,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="../assets/images/logo.png">
-    <title>MLB Scores</title>
+    <title>MLB Scores by Date | DATAmazin</title>
+    <meta name="description" content="Final scores for every MLB game on any date you pick, pulled live from the public MLB Stats API.">
+    <link rel="canonical" href="https://www.datamazin.com/mlbapi/mlb-scores.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="DATAmazin">
+    <meta property="og:title" content="MLB Scores by Date | DATAmazin">
+    <meta property="og:description" content="Final scores for every MLB game on any date you pick, pulled live from the public MLB Stats API.">
+    <meta property="og:url" content="https://www.datamazin.com/mlbapi/mlb-scores.html">
+    <meta property="og:image" content="https://www.datamazin.com/assets/images/logo.png">
+    <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
     <header>
         <img src="../assets/images/logo.png" alt="DATAmazin logo" class="site-logo">
-        <h1>MLB Scores</h1>
+        <h1>MLB Scores by Date</h1>
         <nav>
             <ul>
                 <li><a href="../index.html">Home</a></li>
-                <li><a href="index.html">MLB Tools</a></li>
+                <li><a href="../services.html">Services</a></li>
                 <li><a href="../ai-insights.html">AI Insights Demo</a></li>
+                <li><a href="../case-studies.html">Case Studies</a></li>
                 <li><a href="../resources.html">Resources</a></li>
+                <li><a href="../mlbapi/index.html">MLB Tools</a></li>
                 <li><a href="../blog/index.html">Blog</a></li>
                 <li><a href="../about.html">About Us</a></li>
             </ul>
         </nav>
     </header>
-    <main>
-        <script>
-        // Dynamically get today's date in YYYY-MM-DD format
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        const todayStr = `${yyyy}-${mm}-${dd}`;
+    <main class="container">
+        <section class="section">
+            <p>Pick a date to see every game's final (or current) score. Defaults to yesterday.</p>
+            <div class="date-picker">
+                <label for="score-date">Date: </label>
+                <input type="date" id="score-date">
+            </div>
+            <ul id="scores"></ul>
+        </section>
+    <script>
+        // Local calendar date as YYYY-MM-DD. (toISOString() would use UTC and
+        // roll over to tomorrow during US evenings.)
+        function localDateStr(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        // Parse YYYY-MM-DD as a local date, not UTC midnight (which displays as
+        // the previous day anywhere west of Greenwich).
+        function parseLocalDate(str) {
+            const [y, m, d] = str.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+        function easternTime(iso) {
+            return new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
+        }
+        function emptyState(el, text) {
+            el.innerHTML = '';
+            const p = document.createElement('p');
+            p.className = 'empty-state';
+            p.textContent = text;
+            el.appendChild(p);
+        }
+        const OFFSEASON_NOTE = 'MLB\u2019s regular season runs from late March to early October, so there are no games in the offseason.';
 
-        fetch(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${todayStr}`)
-            .then(response => response.json())
-            .then(data => {
-                const games = data.dates[0]?.games || [];
-                const scheduleList = document.getElementById('schedule');
-                games.forEach(game => {
-                    const li = document.createElement('li');
-                    // Convert gameDate to Eastern Time
-                    const gameDateUTC = new Date(game.gameDate);
-                    const options = {
-                        timeZone: 'America/New_York',
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true
-                    };
-                    const easternTime = gameDateUTC.toLocaleString('en-US', options);
+        const input = document.getElementById('score-date');
+        const list = document.getElementById('scores');
 
-                    // Get scores if available
-                    let scoreText = '';
-                    if (game.teams.away.score !== undefined && game.teams.home.score !== undefined) {
-                        scoreText = ` | Score: ${game.teams.away.team.name} ${game.teams.away.score} - ${game.teams.home.score} ${game.teams.home.team.name} ${game.status.detailedState} ${game.status.abstractGameState}`;
-                        // Add boxscore link
-                        const boxscoreUrl = `https://www.mlb.com/gameday/${game.gamePk}`;
-                        scoreText += ` <a href="${boxscoreUrl}" >Boxscore</a>`;
+        function loadScores(dateStr) {
+            emptyState(list, 'Loading\u2026');
+            fetch(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${dateStr}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Request failed');
+                    return response.json();
+                })
+                .then(data => {
+                    const games = (data.dates && data.dates[0] && data.dates[0].games) || [];
+                    const nice = parseLocalDate(dateStr).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                    if (games.length === 0) {
+                        emptyState(list, `No games on ${nice}. ` + OFFSEASON_NOTE);
+                        return;
                     }
+                    list.innerHTML = '';
+                    games.forEach(game => {
+                        const away = game.teams.away, home = game.teams.home;
+                        const li = document.createElement('li');
+                        let text = `${away.team.name} at ${home.team.name}`;
+                        if (away.score !== undefined && home.score !== undefined) {
+                            text += ` \u2014 ${away.score}\u2013${home.score} (${game.status.detailedState})`;
+                        } else {
+                            text += ` \u2014 ${game.status.detailedState}, ${easternTime(game.gameDate)}`;
+                        }
+                        li.appendChild(document.createTextNode(text + ' '));
+                        const a = document.createElement('a');
+                        a.href = `https://www.mlb.com/gameday/${game.gamePk}`;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.textContent = 'Gameday';
+                        li.appendChild(a);
+                        list.appendChild(li);
+                    });
+                })
+                .catch(() => emptyState(list, 'Could not load scores right now \u2014 please try again in a moment.'));
+        }
 
-                    li.innerHTML = `${game.teams.away.team.name} at ${game.teams.home.team.name} - ${easternTime} ET${scoreText}`;
-                    // Append the list item to the schedule list    
-                    scheduleList.appendChild(li);
-                });
-            })
-            .catch(error => {
-                document.getElementById('schedule').textContent = 'Could not load schedule.';
-            });
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        input.value = localDateStr(yesterday);
+        input.max = localDateStr(new Date());
+        input.addEventListener('change', () => { if (input.value) loadScores(input.value); });
+        loadScores(input.value);
     </script>
-    <ul id="schedule"></ul>
+    </main>
     <footer>
-        <p>&copy; <span class="current-year"></span> DataMazin. All rights reserved.</p>
+        <p>&copy; <span class="current-year"></span> <a href="../about.html">DATAmazin</a>. All rights reserved.</p>
     </footer>
+    <script src="../assets/js/main.js"></script>
 </body>
 </html>
-    <script src="../assets/js/main.js"></script>

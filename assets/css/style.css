@@ -46,7 +46,6 @@ header h1 {
     margin: 0;
     font-size: 2.5em;
     font-weight: normal;
-    text-transform: propercase;
     letter-spacing: 2px;
     font-family: 'Courier New', Courier, monospace;
     text-shadow: 1px 1px 2px #000000;
@@ -201,13 +200,13 @@ main.container {
     text-align: center;
 }
 
-.btn-secondary-dark {
+.btn.btn-secondary-dark {
     background: transparent;
     color: #334608;
     border-color: #334608;
 }
 
-.btn-secondary-dark:hover, .btn-secondary-dark:focus {
+.btn.btn-secondary-dark:hover, .btn.btn-secondary-dark:focus {
     background: rgba(51, 70, 8, 0.08);
     color: #334608;
     text-decoration: none;
@@ -294,6 +293,24 @@ main.container {
 }
 
 /* ---------- Cards & grids ---------- */
+
+/* Four cards: 4-across when there's room, 2x2 in between, stacked on phones,
+   so the last card never sits alone on its own row. */
+.card-grid.card-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 1100px) {
+    .card-grid.card-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .card-grid.card-grid-4 {
+        grid-template-columns: 1fr;
+    }
+}
 
 .card-grid {
     display: grid;
@@ -526,4 +543,51 @@ main.container {
 }
 .ai-explainer li {
     margin-bottom: 8px;
+}
+/* ---------- Contact / empty states ---------- */
+
+.empty-state {
+    color: #555;
+    font-style: italic;
+}
+
+.date-picker {
+    margin: 10px 0 20px;
+}
+
+.date-picker input {
+    font-size: 1em;
+    padding: 4px 8px;
+    font-family: inherit;
+}
+
+/* ---------- Blog ---------- */
+
+.post-date {
+    color: #666;
+    font-size: 0.9em;
+    margin-top: -0.5em;
+}
+
+.blog-teaser {
+    margin: 20px 0;
+}
+
+/* ---------- Nav: current page ---------- */
+
+nav a[aria-current="page"] {
+    color: #d4ad00;
+    font-weight: bold;
+}
+
+/* ---------- Footer stays at the bottom on short pages ---------- */
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body > main {
+    flex: 1 0 auto;
 }

@@ -1,53 +1,60 @@
-# DataMazin Website
+# DATAmazin Website
 
-This repository contains the source code for a Business Intelligence consulting firm website that specializes in Microsoft BI and Fabric. The website is designed to provide information about the firm, showcase blog posts on current topics, and offer insights into the services provided.
+Source for [www.datamazin.com](https://www.datamazin.com), the site for DATAmazin, a Power BI, Microsoft Fabric, and applied-AI consultancy for small and medium businesses.
 
-## Project Structure
+It's a plain static site: hand-written HTML, one shared stylesheet, and vanilla JavaScript. There's no framework, no build step, and no backend.
 
-The project has the following structure:
+## Project structure
 
 ```
-datamazin-website
-├── index.html          # Homepage of the website
-├── about.html          # About section of the consulting firm
-├── services.html       # Detailed BI & AI service offerings
-├── case-studies.html   # Illustrative case studies
-├── ai-insights.html    # Live, in-browser AI insight demo (Currency Risk Monitor)
-├── blog
-│   ├── index.html      # Main page for the blog
-│   └── posts
-│       └── sample-post.html  # Sample blog post
-├── mlbapi
-│   └── ...             # MLB stats API demo pages
-├── assets
-│   ├── css
-│   │   └── style.css   # CSS styles for the website
-│   └── js
-│       └── main.js     # JavaScript code for interactive features
-└── README.md           # Documentation for the project
+.
+├── index.html              # Home page
+├── services.html           # Service offerings
+├── ai-insights.html        # Live in-browser AI insight demos (Currency Risk Monitor, MLB leaders)
+├── case-studies.html       # Illustrative case studies
+├── resources.html          # Live tools and external links
+├── about.html              # Mission, vision, team
+├── blog/
+│   ├── index.html          # Post list (newest first)
+│   └── posts/              # One HTML file per post
+├── mlbapi/                 # MLB Stats API pages: today's scores, scores by date, schedule, standings
+├── assets/
+│   ├── css/style.css       # Shared stylesheet
+│   ├── js/main.js          # Shared script (footer year)
+│   └── images/
+├── sitemap.xml, robots.txt
+├── CNAME                   # Custom domain for GitHub Pages
+└── .github/workflows/deploy.yml
 ```
 
-## Setup Instructions
+The live demos call public, keyless APIs straight from the browser: [Frankfurter](https://frankfurter.dev) for exchange rates and the [MLB Stats API](https://statsapi.mlb.com).
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/datamazin/datamazin-website.git
-   cd datamazin-website
-   ```
+## Running locally
 
-2. **Open the Website**
-   - Open `index.html` in your web browser to view the homepage.
-   - Navigate to the About section and the Blog from the homepage.
+```bash
+python3 -m http.server 8080
+# then open http://localhost:8080
+```
 
-## Usage Guidelines
+Use a local server instead of opening files directly, so the pages behave the same way they do on the live site.
 
-- The website is designed to be hosted on GitHub Pages. To deploy, push your code to the `main` branch of your GitHub repository and enable GitHub Pages in the repository settings.
-- Update the blog section by adding new HTML files in the `blog/posts` directory.
+## Deploying
 
-## Contributing
+Pushing to `main` runs `.github/workflows/deploy.yml`, which:
 
-Contributions are welcome! Please feel free to submit a pull request or open an issue for any enhancements or bug fixes.
+1. **verify**: serves the site and loads every page in headless Chromium, failing on console errors, uncaught exceptions, or failed requests (`.claude/skills/static-site-ship-check/scripts/check-pages.js`).
+2. **deploy**: publishes the site to GitHub Pages. The `.git`, `.github`, and `.claude` folders are left out of the published copy.
 
-## License
+You can run the same check locally before pushing:
 
-This project is licensed under the MIT License. See the LICENSE file for more details.
+```bash
+npm install --no-save playwright && npx playwright install chromium
+python3 -m http.server 8080 &
+node .claude/skills/static-site-ship-check/scripts/check-pages.js --base http://localhost:8080
+```
+
+## Editing notes
+
+- **There's no templating.** The header, nav, and footer are copied into every page. When you change one, change it everywhere, and use the right relative prefix (`../` in `blog/` and `mlbapi/`, `../../` in `blog/posts/`). Mark the current page's nav link with `aria-current="page"`.
+- **New blog post:** add a file under `blog/posts/`, add an `<article>` entry at the top of `blog/index.html`, and add the URL to `sitemap.xml`.
+- **New page:** include a `<meta name="description">` and the Open Graph tags (copy them from an existing page), and add the page to `sitemap.xml`.
