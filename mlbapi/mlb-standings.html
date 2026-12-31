@@ -4,7 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="../assets/images/logo.png">
-    <title>MLB Standings</title>
+    <title>MLB Standings | DATAmazin</title>
+    <meta name="description" content="Current American League and National League standings, pulled live from the public MLB Stats API.">
+    <link rel="canonical" href="https://www.datamazin.com/mlbapi/mlb-standings.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="DATAmazin">
+    <meta property="og:title" content="MLB Standings | DATAmazin">
+    <meta property="og:description" content="Current American League and National League standings, pulled live from the public MLB Stats API.">
+    <meta property="og:url" content="https://www.datamazin.com/mlbapi/mlb-standings.html">
+    <meta property="og:image" content="https://www.datamazin.com/assets/images/logo.png">
+    <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -14,100 +23,82 @@
         <nav>
             <ul>
                 <li><a href="../index.html">Home</a></li>
-                <li><a href="index.html">MLB Tools</a></li>
+                <li><a href="../services.html">Services</a></li>
                 <li><a href="../ai-insights.html">AI Insights Demo</a></li>
+                <li><a href="../case-studies.html">Case Studies</a></li>
                 <li><a href="../resources.html">Resources</a></li>
+                <li><a href="../mlbapi/index.html">MLB Tools</a></li>
                 <li><a href="../blog/index.html">Blog</a></li>
                 <li><a href="../about.html">About Us</a></li>
             </ul>
         </nav>
     </header>
-    <main>
-    <div class="standings-container">
-        <div class="league-table">
-            <h2>American League</h2>
-            <table id="al-standings-table">
-                <thead>
-                    <tr>
-                        <th>Team</th>
-                        <th>Wins</th>
-                        <th>Losses</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- AL Standings will be inserted here -->
-                </tbody>
-            </table>
+    <main class="container">
+        <div class="standings-container">
+            <div class="league-table">
+                <h2>American League</h2>
+                <table id="al-standings-table">
+                    <thead><tr><th>Team</th><th>Wins</th><th>Losses</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="league-table">
+                <h2>National League</h2>
+                <table id="nl-standings-table">
+                    <thead><tr><th>Team</th><th>Wins</th><th>Losses</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
-        <div class="league-table">
-            <h2>National League</h2>
-            <table id="nl-standings-table">
-                <thead>
-                    <tr>
-                        <th>Team</th>
-                        <th>Wins</th>
-                        <th>Losses</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- NL Standings will be inserted here -->
-                </tbody>
-            </table>
-        </div>
-    </div>
     <script>
-        // Fetch American League (leagueId=103)
-        fetch('https://statsapi.mlb.com/api/v1/standings?leagueId=103')
-            .then(response => response.json())
-            .then(data => {
-                const records = data.records || [];
-                const tbody = document.querySelector('#al-standings-table tbody');
-                if (records.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4">No standings found.</td></tr>';
-                    return;
-                }
-                records.forEach(record => {
-                    const division = record.division.name;
-                    record.teamRecords.forEach(teamRecord => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td>${teamRecord.team.name}</td>
-                            <td>${teamRecord.wins}</td>
-                            <td>${teamRecord.losses}</td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
-                });
-            });
+        function message(tbody, text) {
+            tbody.innerHTML = '';
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 3;
+            td.className = 'empty-state';
+            td.textContent = text;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        }
 
-        // Fetch National League (leagueId=104)
-        fetch('https://statsapi.mlb.com/api/v1/standings?leagueId=104')
-            .then(response => response.json())
-            .then(data => {
-                const records = data.records || [];
-                const tbody = document.querySelector('#nl-standings-table tbody');
-                if (records.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4">No standings found.</td></tr>';
-                    return;
-                }
-                records.forEach(record => {
-                    const division = record.division.name;
-                    record.teamRecords.forEach(teamRecord => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td>${teamRecord.team.name}</td>
-                            <td>${teamRecord.wins}</td>
-                            <td>${teamRecord.losses}</td>
-                        `;
-                        tbody.appendChild(tr);
+        function loadStandings(leagueId, tableId) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            message(tbody, 'Loading\u2026');
+            fetch(`https://statsapi.mlb.com/api/v1/standings?leagueId=${leagueId}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Request failed');
+                    return response.json();
+                })
+                .then(data => {
+                    const records = data.records || [];
+                    if (records.length === 0) {
+                        message(tbody, 'No standings available yet.');
+                        return;
+                    }
+                    tbody.innerHTML = '';
+                    records.forEach(record => {
+                        record.teamRecords.forEach(teamRecord => {
+                            const tr = document.createElement('tr');
+                            [teamRecord.team.name, teamRecord.wins, teamRecord.losses].forEach(v => {
+                                const td = document.createElement('td');
+                                td.textContent = v;
+                                tr.appendChild(td);
+                            });
+                            tbody.appendChild(tr);
+                        });
                     });
-                });
-            });
+                })
+                .catch(() => message(tbody, 'Could not load standings right now \u2014 please try again in a moment.'));
+        }
+
+        loadStandings(103, 'al-standings-table');
+        loadStandings(104, 'nl-standings-table');
     </script>
     </main>
     <footer>
-        <p>&copy; <span class="current-year"></span> DataMazin. All rights reserved.</p>
+        <p>&copy; <span class="current-year"></span> <a href="../about.html">DATAmazin</a>. All rights reserved.</p>
     </footer>
+    <script src="../assets/js/main.js"></script>
 </body>
 </html>
-    <script src="../assets/js/main.js"></script>

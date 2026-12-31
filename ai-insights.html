@@ -6,6 +6,14 @@
     <link rel="icon" type="image/png" href="assets/images/logo.png">
     <title>Live AI Insight Demos | DATAmazin</title>
     <meta name="description" content="Live, in-browser demos of automated AI-generated insight narratives, built on real foreign-exchange data and current MLB season stats.">
+    <link rel="canonical" href="https://www.datamazin.com/ai-insights.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="DATAmazin">
+    <meta property="og:title" content="Live AI Insight Demos | DATAmazin">
+    <meta property="og:description" content="Live, in-browser demos of automated AI-generated insight narratives, built on real foreign-exchange data and current MLB season stats.">
+    <meta property="og:url" content="https://www.datamazin.com/ai-insights.html">
+    <meta property="og:image" content="https://www.datamazin.com/assets/images/logo.png">
+    <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -16,6 +24,7 @@
             <ul>
                 <li><a href="index.html">Home</a></li>
                 <li><a href="services.html">Services</a></li>
+                <li><a href="ai-insights.html" aria-current="page">AI Insights Demo</a></li>
                 <li><a href="case-studies.html">Case Studies</a></li>
                 <li><a href="resources.html">Resources</a></li>
                 <li><a href="blog/index.html">Blog</a></li>
@@ -88,7 +97,7 @@
         </section>
     </main>
     <footer>
-        <p>&copy; <span class="current-year"></span> <a href="about.html">DATAmazin</a> All rights reserved.</p>
+        <p>&copy; <span class="current-year"></span> <a href="about.html">DATAmazin</a>. All rights reserved.</p>
     </footer>
     <script src="assets/js/main.js"></script>
     <script>
@@ -271,7 +280,7 @@
                 const dates = Object.keys(data.rates).sort();
 
                 if (dates.length < 3) {
-                    status.textContent = 'Not enough recent trading data to generate an insight yet &mdash; try again shortly.';
+                    status.textContent = 'Not enough recent trading data to generate an insight yet — try again shortly.';
                     btn.disabled = false;
                     return;
                 }
@@ -448,7 +457,7 @@
                 const resultsByCategory = Object.assign({}, hittingResults, pitchingResults);
 
                 if (Object.keys(resultsByCategory).length === 0) {
-                    status.textContent = `No leaderboard data available for the ${season} season yet &mdash; try again once the season is underway.`;
+                    status.textContent = `No leaderboard data available for the ${season} season yet — try again once the season is underway.`;
                     btn.disabled = false;
                     return;
                 }
