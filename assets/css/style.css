@@ -38,7 +38,7 @@ header {
         transform: none;
         display: block;
         height: 120px;
-        margin: 20px 0 8px;
+        margin: 20px auto 8px;
     }
 }
 
@@ -590,4 +590,14 @@ body {
 
 body > main {
     flex: 1 0 auto;
+}
+
+/* ---------- Home page tagline under the brand name ---------- */
+
+header .tagline {
+    margin: 4px 0 0;
+    color: #d4ad00;
+    font-size: 1.15em;
+    letter-spacing: 1px;
+    font-style: italic;
 }
